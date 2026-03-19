@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>제미나이 마스터 실습 웹앱</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        neutral: {
+                            50: '#fafafa',
+                            100: '#f5f5f5',
+                            200: '#e5e5e5',
+                            300: '#d4d4d4',
+                            400: '#a3a3a3',
+                            500: '#737373',
+                            600: '#525252',
+                            700: '#404040',
+                            800: '#262626',
+                            900: '#171717',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fafafa;
+            color: #171717;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Tab Transitions */
+        .tab-content {
+            display: none;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Tab Navigation States */
+        .tab-btn {
+            border-bottom: 2px solid transparent;
+            color: #737373;
+            transition: all 0.2s ease;
+        }
+        
+        .tab-btn:hover {
+            color: #171717;
+            border-bottom-color: #d4d4d4;
+        }
+
+        .tab-btn.active {
+            color: #171717;
+            border-bottom-color: #171717;
+            font-weight: 600;
+        }
+
+        /* Minimal Input Fields */
+        .minimal-input {
+            background-color: #ffffff;
+            border: 1px solid #e5e5e5;
+            transition: all 0.2s ease;
+        }
+
+        .minimal-input:focus {
+            outline: none;
+            border-color: #171717;
+            box-shadow: 0 0 0 1px #171717;
+        }
+
+        /* Minimal Card Hover */
+        .minimal-card {
+            transition: all 0.2s ease;
+            border: 1px solid #e5e5e5;
+        }
+        
+        .minimal-card:hover {
+            border-color: #a3a3a3;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            transform: translateY(-2px);
+        }
+
+        /* Output Area Styling */
+        .output-box {
+            background-image: radial-gradient(#e5e5e5 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+    </style>
+</head>
+<body class="bg-neutral-50 text-neutral-900 antialiased selection:bg-neutral-200 selection:text-neutral-900">
+
+    <!-- Header (Grid / Flex Mix) -->
+    <header class="bg-white border-b border-neutral-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="w-8 h-8 bg-neutral-900 text-white rounded flex items-center justify-center">
+                    <i data-lucide="box" class="w-4 h-4"></i>
+                </div>
+                <h1 class="text-xl font-bold tracking-tight">Gemini Practice Unit</h1>
+            </div>
+            <div class="hidden sm:flex items-center">
+                <span class="text-xs font-medium text-neutral-500 bg-neutral-50 px-3 py-1.5 rounded-full border border-neutral-200 flex items-center">
+                    <i data-lucide="feather" class="w-3 h-3 mr-1.5"></i>
+                    Designed for students by <span class="text-neutral-900 font-bold ml-1">마라</span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Mobile badge -->
+        <div class="sm:hidden mb-6 flex justify-center">
+            <span class="text-xs font-medium text-neutral-500 bg-neutral-50 px-3 py-1.5 rounded-full border border-neutral-200 flex items-center">
+                <i data-lucide="feather" class="w-3 h-3 mr-1.5"></i>
+                Designed for students by <span class="text-neutral-900 font-bold ml-1">마라</span>
+            </span>
+        </div>
+
+        <!-- Navigation Tabs (Clean Grid / Flex) -->
+        <div class="border-b border-neutral-200 mb-10 overflow-x-auto no-scrollbar">
+            <nav class="flex space-x-8 min-w-max" aria-label="Tabs">
+                <button class="tab-btn active py-4 px-1 text-sm flex items-center space-x-2" onclick="switchTab('tab-concept')" id="btn-concept">
+                    <i data-lucide="book" class="w-4 h-4"></i>
+                    <span>개념 정리</span>
+                </button>
+                <button class="tab-btn py-4 px-1 text-sm flex items-center space-x-2" onclick="switchTab('tab-cases')" id="btn-cases">
+                    <i data-lucide="compass" class="w-4 h-4"></i>
+                    <span>활용 사례</span>
+                </button>
+                <button class="tab-btn py-4 px-1 text-sm flex items-center space-x-2" onclick="switchTab('tab-prompt')" id="btn-prompt">
+                    <i data-lucide="terminal-square" class="w-4 h-4"></i>
+                    <span>프롬프트 실습</span>
+                </button>
+                <button class="tab-btn py-4 px-1 text-sm flex items-center space-x-2" onclick="switchTab('tab-quiz')" id="btn-quiz">
+                    <i data-lucide="check-square" class="w-4 h-4"></i>
+                    <span>미니 빙고 퀴즈</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- TAB 1: 개념 정리 -->
+        <section id="tab-concept" class="tab-content active w-full">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-neutral-900 tracking-tight">제미나이 코어 개념</h2>
+                <p class="text-neutral-500 mt-2 text-sm">핵심적인 아키텍처와 기능을 이해합니다.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Card 1 -->
+                <div class="bg-white p-6 rounded-xl minimal-card flex flex-col h-full">
+                    <div class="w-10 h-10 bg-neutral-100 rounded-lg flex flex-shrink-0 items-center justify-center mb-4 border border-neutral-200 text-neutral-700">
+                        <i data-lucide="layers" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-neutral-900 mb-2 tracking-tight">멀티모달 (Multimodal)</h3>
+                    <p class="text-sm text-neutral-600 leading-relaxed flex-grow">
+                        텍스트, 이미지, 오디오, 비디오, 코드 등 다양한 형태의 데이터를 동시에 이해하고 매끄럽게 처리하는 근본적인 능력을 갖췄습니다.
+                    </p>
+                </div>
+                
+                <!-- Card 2 -->
+                <div class="bg-white p-6 rounded-xl minimal-card flex flex-col h-full">
+                    <div class="w-10 h-10 bg-neutral-100 rounded-lg flex flex-shrink-0 items-center justify-center mb-4 border border-neutral-200 text-neutral-700">
+                        <i data-lucide="git-merge" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-neutral-900 mb-2 tracking-tight">논리적 추론</h3>
+                    <p class="text-sm text-neutral-600 leading-relaxed flex-grow">
+                        방대한 지식망을 기반으로 복잡한 문제를 잘게 나누고, 다단계 논리를 통해 높은 정확도의 해결책을 도출합니다.
+                    </p>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="bg-white p-6 rounded-xl minimal-card flex flex-col h-full">
+                    <div class="w-10 h-10 bg-neutral-100 rounded-lg flex flex-shrink-0 items-center justify-center mb-4 border border-neutral-200 text-neutral-700">
+                        <i data-lucide="code-2" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-neutral-900 mb-2 tracking-tight">프로그래밍 특화</h3>
+                    <p class="text-sm text-neutral-600 leading-relaxed flex-grow">
+                        주요 프로그래밍 언어를 깊이 이해하며, 구조 설계, 코드 생성, 디버깅 및 리뷰어 역할을 탁월하게 수행합니다.
+                    </p>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="bg-white p-6 rounded-xl minimal-card flex flex-col h-full">
+                    <div class="w-10 h-10 bg-neutral-100 rounded-lg flex flex-shrink-0 items-center justify-center mb-4 border border-neutral-200 text-neutral-700">
+                        <i data-lucide="server" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-neutral-900 mb-2 tracking-tight">유연한 확장성</h3>
+                    <p class="text-sm text-neutral-600 leading-relaxed flex-grow">
+                        가벼운 모바일용 Nano, 빠르고 범용적인 Flash, 그리고 고도화된 전문 작업용 Pro 모델까지 최적화된 라인업을 제공합니다.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: 활용 사례 -->
+        <section id="tab-cases" class="tab-content w-full">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-neutral-900 tracking-tight">실무 활용 사례</h2>
+                <p class="text-neutral-500 mt-2 text-sm">다양한 직무에서 적용할 수 있는 구체적인 예시입니다.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-xl minimal-card">
+                    <div class="flex items-center space-x-3 mb-4 border-b border-neutral-100 pb-4">
+                        <div class="text-neutral-900"><i data-lucide="mail-open" class="w-5 h-5"></i></div>
+                        <h4 class="font-bold text-neutral-900">비즈니스 커뮤니케이션</h4>
+                    </div>
+                    <p class="text-sm text-neutral-600 bg-neutral-50 p-4 rounded-lg font-mono leading-relaxed border border-neutral-100">
+                        "고객사 미팅 일정을 연기해야 하는 정중한 이메일 초안을 영문으로 작성하고, 다양한 상황별 템플릿 3가지를 제시해줘."
+                    </p>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl minimal-card">
+                    <div class="flex items-center space-x-3 mb-4 border-b border-neutral-100 pb-4">
+                        <div class="text-neutral-900"><i data-lucide="lightbulb" class="w-5 h-5"></i></div>
+                        <h4 class="font-bold text-neutral-900">마케팅 기획</h4>
+                    </div>
+                    <p class="text-sm text-neutral-600 bg-neutral-50 p-4 rounded-lg font-mono leading-relaxed border border-neutral-100">
+                        "친환경 패키징 뷰티 브랜드의 런칭 캠페인 카피라이팅 아이디어 5가지를 타겟 고객군(MZ세대 등)에 따라 다르게 제안해줘."
+                    </p>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl minimal-card">
+                    <div class="flex items-center space-x-3 mb-4 border-b border-neutral-100 pb-4">
+                        <div class="text-neutral-900"><i data-lucide="file-json" class="w-5 h-5"></i></div>
+                        <h4 class="font-bold text-neutral-900">데이터 구조화</h4>
+                    </div>
+                    <p class="text-sm text-neutral-600 bg-neutral-50 p-4 rounded-lg font-mono leading-relaxed border border-neutral-100">
+                        "다음의 긴 회의록 텍스트를 읽고, 핵심 논의 사항과 부서별 담당자(Action Item)를 JSON 데이터 구조 형태로 깔끔하게 정리해줘."
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: 프롬프트 실습 -->
+        <section id="tab-prompt" class="tab-content w-full">
+            <div class="mb-8 flex justify-between items-end">
+                <div>
+                    <h2 class="text-2xl font-bold text-neutral-900 tracking-tight">프롬프트 엔지니어링</h2>
+                    <p class="text-neutral-500 mt-2 text-sm">역할, 작업, 형식을 정의하여 구조화된 프롬프트를 만듭니다.</p>
+                </div>
+                <div class="hidden sm:flex px-3 py-1 bg-neutral-900 text-white text-xs rounded font-medium items-center">
+                    <span class="w-2 h-2 bg-green-400 rounded-full mr-2 animate-pulse"></span>
+                    Live Preview
+                </div>
+            </div>
+
+            <!-- CSS Grid 12-column layout -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                
+                <!-- Left: Inputs (5 cols) -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div>
+                        <label class="text-sm font-semibold text-neutral-900 mb-2 flex items-center">
+                            <span class="text-neutral-400 mr-2 font-mono">01</span> 역할 (Role)
+                        </label>
+                        <input type="text" id="input-role" class="minimal-input w-full p-3 rounded-lg text-sm text-neutral-900 placeholder-neutral-400" placeholder="예: 시니어 데이터 애널리스트" oninput="updatePrompt()">
+                    </div>
+                    
+                    <div>
+                        <label class="text-sm font-semibold text-neutral-900 mb-2 flex items-center">
+                            <span class="text-neutral-400 mr-2 font-mono">02</span> 작업 (Task)
+                        </label>
+                        <textarea id="input-task" rows="3" class="minimal-input w-full p-3 rounded-lg text-sm text-neutral-900 placeholder-neutral-400 resize-none" placeholder="예: 구글 애널리틱스 데이터를 기반으로 이탈률 원인을 분석해줘." oninput="updatePrompt()"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="text-sm font-semibold text-neutral-900 mb-2 flex items-center">
+                            <span class="text-neutral-400 mr-2 font-mono">03</span> 형식 (Format)
+                        </label>
+                        <input type="text" id="input-format" class="minimal-input w-full p-3 rounded-lg text-sm text-neutral-900 placeholder-neutral-400" placeholder="예: 마크다운 표 형태로 핵심만 정리" oninput="updatePrompt()">
+                    </div>
+                </div>
+
+                <!-- Right: Output (7 cols) -->
+                <div class="lg:col-span-7 h-full min-h-[300px] flex flex-col">
+                    <div class="w-full bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-sm flex-grow flex flex-col relative">
+                        <!-- Top bar of output window -->
+                        <div class="bg-neutral-50 border-b border-neutral-200 px-4 py-3 flex justify-between items-center">
+                            <div class="text-xs font-semibold text-neutral-500 flex items-center">
+                                <i data-lucide="terminal" class="w-4 h-4 mr-2 text-neutral-400"></i> output.prompt
+                            </div>
+                            <button onclick="copyPrompt()" class="text-xs flex items-center px-3 py-1.5 bg-white border border-neutral-200 rounded hover:bg-neutral-100 text-neutral-700 transition-colors" title="프롬프트 복사">
+                                <i data-lucide="copy" class="w-3.5 h-3.5 mr-1.5"></i>
+                                <span id="copy-text">Copy</span>
+                            </button>
+                        </div>
+                        
+                        <!-- Content area -->
+                        <div class="output-box bg-neutral-50/50 flex-grow p-6 relative">
+                            <p id="prompt-output" class="text-neutral-800 whitespace-pre-wrap leading-relaxed text-sm font-medium
+                                empty:before:content-['좌측_폼에_데이터를_입력하면_이곳에_프롬프트가_실시간으로_출력됩니다.'] 
+                                empty:before:text-neutral-400 empty:before:font-normal empty:before:italic"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: 미니 빙고 퀴즈 -->
+        <section id="tab-quiz" class="tab-content w-full">
+            <div class="mb-8 text-center max-w-2xl mx-auto">
+                <h2 class="text-2xl font-bold text-neutral-900 tracking-tight">미니 빙고 퀴즈</h2>
+                <p class="text-neutral-500 mt-2 text-sm">오늘 학습한 내용을 가볍게 점검해 봅니다.</p>
+            </div>
+
+            <div class="max-w-2xl mx-auto bg-white border border-neutral-200 rounded-2xl p-8 sm:p-12 text-center shadow-sm relative overflow-hidden">
+                <div class="mb-6">
+                    <span class="inline-block px-3 py-1 bg-neutral-100 text-neutral-600 rounded-full text-xs font-bold font-mono tracking-widest uppercase border border-neutral-200">
+                        Question 01
+                    </span>
+                </div>
+                
+                <h3 class="text-xl sm:text-2xl font-bold text-neutral-900 mb-10 leading-relaxed">
+                    제미나이는 구글이 개발한 모델로, <br class="hidden sm:block">
+                    <span class="border-b-2 border-neutral-300">오직 텍스트 데이터만</span> 학습하고 처리할 수 있는 모델입니다.
+                </h3>
+                
+                <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4 justify-center">
+                    <button onclick="checkAnswer(false)" class="flex-1 w-full minimal-input py-4 rounded-xl flex items-center justify-center space-x-3 text-neutral-900 font-bold hover:bg-neutral-900 hover:text-white group">
+                        <i data-lucide="circle" class="w-5 h-5 text-neutral-400 group-hover:text-white transition-colors"></i>
+                        <span>O (그렇다)</span>
+                    </button>
+                    <button onclick="checkAnswer(true)" class="flex-1 w-full minimal-input py-4 rounded-xl flex items-center justify-center space-x-3 text-neutral-900 font-bold hover:bg-neutral-900 hover:text-white group">
+                        <i data-lucide="x" class="w-5 h-5 text-neutral-400 group-hover:text-white transition-colors"></i>
+                        <span>X (아니다)</span>
+                    </button>
+                </div>
+                
+                <div id="quiz-feedback" class="mt-8 text-sm font-medium hidden p-4 rounded-lg border">
+                    <!-- JS will inject feedback here -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-neutral-200 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col items-center justify-center text-neutral-500">
+            <p class="text-sm font-medium flex items-center mb-2">
+                Designed for students by 
+                <span class="font-bold text-neutral-900 mx-1">마라</span>
+            </p>
+            <p class="text-xs text-neutral-400">&copy; 2026 Gemini Master Practice Environment</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // 1. Tab Switching Logic
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('active');
+            });
+
+            document.getElementById(tabId).classList.add('active');
+            const btnId = tabId.replace('tab-', 'btn-');
+            document.getElementById(btnId).classList.add('active');
+        }
+
+        // 2. Prompt Builder Logic
+        function updatePrompt() {
+            const role = document.getElementById('input-role').value.trim();
+            const task = document.getElementById('input-task').value.trim();
+            const format = document.getElementById('input-format').value.trim();
+            const outputEl = document.getElementById('prompt-output');
+            
+            let parts = [];
+            
+            if (role) parts.push(`[역할]\n${role}`);
+            if (task) parts.push(`[작업]\n${task}`);
+            if (format) parts.push(`[형식]\n${format}`);
+
+            if (parts.length > 0) {
+                outputEl.textContent = parts.join('\n\n');
+            } else {
+                outputEl.textContent = '';
+            }
+            
+            document.getElementById('copy-text').textContent = 'Copy';
+            lucide.createIcons(); 
+        }
+
+        // 3. Copy Logic
+        function copyPrompt() {
+            const textToCopy = document.getElementById('prompt-output').textContent;
+            
+            if (!textToCopy) {
+                alert('복사할 텍스트가 없습니다. 내용을 먼저 입력하세요.');
+                return;
+            }
+
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                const copyText = document.getElementById('copy-text');
+                copyText.textContent = 'Copied!';
+                
+                // Neutral minimal confetti on copy
+                confetti({
+                    particleCount: 20,
+                    spread: 40,
+                    origin: { y: 0.8 },
+                    colors: ['#171717', '#737373', '#d4d4d4']
+                });
+
+                setTimeout(() => {
+                    copyText.textContent = 'Copy';
+                }, 2000);
+            }).catch(err => {
+                console.error('복사 실패:', err);
+                alert('복사 기능이 지원되지 않는 브라우저입니다.');
+            });
+        }
+
+        // 4. Quiz Logic & Minimal Confetti
+        function checkAnswer(isCorrect) {
+            const feedbackEl = document.getElementById('quiz-feedback');
+            feedbackEl.classList.remove('hidden', 'bg-neutral-50', 'border-neutral-200', 'text-neutral-700', 'bg-red-50', 'border-red-200', 'text-red-700');
+
+            if (isCorrect) {
+                feedbackEl.classList.add('bg-neutral-50', 'border-neutral-200', 'text-neutral-900');
+                feedbackEl.innerHTML = '<div class="flex items-center justify-center"><i data-lucide="check-circle-2" class="w-5 h-5 mr-2"></i> 정답입니다. 제미나이는 텍스트, 이미지, 영상, 오디오 등 다양한 데이터를 처리하는 멀티모달 모델입니다.</div>';
+                fireNeutralConfetti();
+            } else {
+                feedbackEl.classList.add('bg-red-50', 'border-red-200', 'text-red-600');
+                feedbackEl.innerHTML = '<div class="flex items-center justify-center"><i data-lucide="alert-circle" class="w-5 h-5 mr-2"></i> 오답입니다. 텍스트뿐만 아니라 다양한 형태를 담을 수 있는 멀티모달(Multimodal) 구조를 갖고 있습니다.</div>';
+            }
+            lucide.createIcons();
+        }
+
+        function fireNeutralConfetti() {
+            const duration = 1.5 * 1000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#171717', '#525252', '#a3a3a3', '#ffffff'] // Neutral grayscale palette
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#171717', '#525252', '#a3a3a3', '#ffffff'] // Neutral grayscale palette
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        // Init
+        updatePrompt();
+    </script>
+</body>
+</html>
